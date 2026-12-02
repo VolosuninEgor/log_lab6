@@ -40,7 +40,7 @@ void print_list_s(const std::vector<std::vector<int>>& list){
     
 //1.1
 Graph gen_matrix_s(std::mt19937& gen){  
-    std::uniform_int_distribution<int> distrib(2,3);
+    std::uniform_int_distribution<int> distrib(2, 6);
     size_t size=distrib(gen);
     Graph g;
     g.matrix.assign(size,std::vector<int>(size,0));
@@ -121,35 +121,23 @@ Graph contraction_matrix(Graph graph,int u,int v){
     return graph;
 }
 //c 2.1
-Graph split_vershin(Graph graph,int u){
-    int index_u=find_id_index(graph.ids,u);
-    if (index_u==-1)return graph;
+Graph split_vershin(Graph graph, int u) {
+    int index_u = find_id_index(graph.ids, u);
+    if (index_u == -1) return graph;
+
     size_t n = graph.matrix.size();
-    size_t cnt=0;
-    graph.ids.push_back(graph.ids.back()+1);
-    std::vector<int> str;
-    for (size_t i=0;i<n;++i) {
-        // ОБРАБОТКА ПЕТЕЛЬ ПРИ РАСЩЕПЛЕНИИ:
-        // собственную петлю вершины u (i == index_u) не делим как обычного соседа, она остаётся у u
-        if (i == static_cast<size_t>(index_u)) {
-            graph.matrix[i].push_back(0);
-        }
-        else if (graph.matrix[i][index_u]==1) {
-            if(cnt%2) {
-                graph.matrix[i].push_back(1);
-                graph.matrix[i][index_u]=0;
-                graph.matrix[index_u][i] = 0;  
-            }
-            else graph.matrix[i].push_back(0);
-            ++cnt;
-        } 
-        else graph.matrix[i].push_back(0);
-        str.push_back(graph.matrix[i].back());
+    int new_id = graph.ids.empty() ? 0 : graph.ids.back() + 1;
+    graph.ids.push_back(new_id);
+
+    std::vector<int> new_row(n + 1, 0);
+    for (size_t j = 0; j < n; ++j) {
+        int val = graph.matrix[index_u][j];
+        graph.matrix[j].push_back(val); 
+        new_row[j] = val;               
     }
-    graph.matrix[index_u].back() = 1;
-    str[index_u] = 1;
-    str.push_back(0);
-    graph.matrix.push_back(str);
+    new_row[n] = graph.matrix[index_u][index_u];
+    graph.matrix.push_back(new_row);
+
     return graph;
 } 
 
@@ -386,7 +374,7 @@ Graph dekart_matrix(const Graph& g1, const Graph& g2){
                 for (size_t l = 0; l < n2; ++l){
                     size_t q = j * n2 + l;
 
-                    // Если у вершины i в G1 или у вершины k в G2 есть петля,
+                    // если у вершины i в G1 или у вершины k в G2 есть петля,
                     // при p == q условие автоматически даст 1 на диагонали (петля сохранится)
                     if ((i == j && g2.matrix[k][l] == 1) || (k == l && g1.matrix[i][j] == 1)){
                         res.matrix[p][q] = 1;
